@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELO Трекер</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(90deg, #e94560, #ff6b6b, #feca57);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(233, 69, 96, 0.5);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 5px rgba(233, 69, 96, 0.5)); }
+            to { filter: drop-shadow(0 0 20px rgba(233, 69, 96, 0.8)); }
+        }
+
+        .container {
+            padding: 20px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .elo-display {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .elo-input-group {
+            margin-bottom: 20px;
+        }
+
+        .elo-input-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            color: #a0a0a0;
+        }
+
+        .elo-input-group input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.5rem;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .elo-input-group input:focus {
+            border-color: #e94560;
+        }
+
+        .current-elo {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .current-elo .elo-value {
+            font-size: 3.5rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #feca57, #ff9f43);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .current-elo .elo-label {
+            color: #a0a0a0;
+            font-size: 1.2rem;
+            margin-top: 5px;
+        }
+
+        .stats-columns {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-column {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-column.wins {
+            border-color: rgba(46, 204, 113, 0.5);
+            background: rgba(46, 204, 113, 0.1);
+        }
+
+        .stat-column.losses {
+            border-color: rgba(231, 76, 60, 0.5);
+            background: rgba(231, 76, 60, 0.1);
+        }
+
+        .stat-column h3 {
+            font-size: 1rem;
+            color: #a0a0a0;
+            margin-bottom: 10px;
+        }
+
+        .stat-column .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+
+        .wins .stat-value {
+            color: #2ecc71;
+        }
+
+        .losses .stat-value {
+            color: #e74c3c;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 18px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn-win {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        .btn-win:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(46, 204, 113, 0.6);
+        }
+
+        .btn-loss {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        .btn-loss:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(231, 76, 60, 0.6);
+        }
+
+        .change-input {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 100%;
+        }
+
+        .change-input h3 {
+            text-align: center;
+            margin-bottom: 12px;
+            color: #a0a0a0;
+            font-size: 1rem;
+        }
+
+        .change-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .change-input-group input {
+            flex: 1;
+            padding: 10px 8px;
+            font-size: 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+            min-width: 0;
+        }
+
+        .change-input-group input:focus {
+            border-color: #e94560;
+        }
+
+        .btn-apply {
+            width: 100%;
+            margin-top: 12px;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-apply:active {
+            transform: scale(0.98);
+        }
+
+        .history {
+            margin-top: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history h3 {
+            color: #a0a0a0;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .history-item.win {
+            background: rgba(46, 204, 113, 0.2);
+        }
+
+        .history-item.loss {
+            background: rgba(231, 76, 60, 0.2);
+        }
+
+        .reset-btn {
+            width: 100%;
+            margin-top: 20px;
+            padding: 12px;
+            font-size: 1rem;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            background: transparent;
+            color: #a0a0a0;
+            cursor: pointer;
+        }
+
+        .reset-btn:hover {
+            border-color: #e94560;
+            color: #e94560;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>✨ ЭЛО ТРЕКЕР ✨</h1>
+    </div>
+
+    <div class="container">
+        <div class="elo-display">
+            <div class="current-elo">
+                <div class="elo-value" id="currentElo">1000</div>
+                <div class="elo-label">Текущее ELO</div>
+            </div>
+        </div>
+
+        <div class="stats-columns">
+            <div class="stat-column wins">
+                <h3>🏆 Победы</h3>
+                <div class="stat-value" id="winsCount">0</div>
+            </div>
+            <div class="stat-column losses">
+                <h3>💔 Поражения</h3>
+                <div class="stat-value" id="lossesCount">0</div>
+            </div>
+        </div>
+
+        <div class="change-input" style="margin-bottom: 20px;">
+            <h3>⚙️ Настройки ELO</h3>
+            <div class="change-input-group" style="margin-bottom: 10px;">
+                <input type="number" id="winAmount" placeholder="+ за победу" value="25">
+                <input type="number" id="lossAmount" placeholder="- за поражение" value="25">
+            </div>
+            <button class="btn-apply" onclick="saveSettings()">Сохранить настройки</button>
+        </div>
+
+        <div class="buttons-row">
+            <button class="btn btn-win" onclick="recordResult('win')">🏆 Победа</button>
+            <button class="btn btn-loss" onclick="recordResult('loss')">💔 Поражение</button>
+        </div>
+
+        <div class="change-input">
+            <h3>🔧 Изменить ELO</h3>
+            <div class="elo-input-group">
+                <label>Установить ELO:</label>
+                <input type="number" id="initialElo" placeholder="Например: 1000">
+            </div>
+            <button class="btn-apply" onclick="setElo()">Установить</button>
+        </div>
+
+        <div class="history">
+            <h3>📜 История</h3>
+            <div id="historyList"></div>
+        </div>
+
+        <button class="reset-btn" onclick="resetAll()">🔄 Сбросить всё</button>
+    </div>
+
+    <script>
+        let elo = 1000;
+        let wins = 0;
+        let losses = 0;
+        let history = [];
+        let winAmount = 25;
+        let lossAmount = 25;
+
+        function loadFromStorage() {
+            const saved = localStorage.getItem('eloTracker');
+            if (saved) {
+                const data = JSON.parse(saved);
+                elo = data.elo || 1000;
+                wins = data.wins || 0;
+                losses = data.losses || 0;
+                history = data.history || [];
+                winAmount = data.winAmount || 25;
+                lossAmount = data.lossAmount || 25;
+            }
+            document.getElementById('winAmount').value = winAmount;
+            document.getElementById('lossAmount').value = lossAmount;
+            updateDisplay();
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('eloTracker', JSON.stringify({ elo, wins, losses, history, winAmount, lossAmount }));
+        }
+
+        function updateDisplay() {
+            document.getElementById('currentElo').textContent = elo;
+            document.getElementById('winsCount').textContent = wins;
+            document.getElementById('lossesCount').textContent = losses;
+
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = history.slice(-10).reverse().map(item => `
+                <div class="history-item ${item.type}">
+                    <span>${item.type === 'win' ? '🏆' : '💔'} ${item.text}</span>
+                    <span>${item.type === 'win' ? '+' : ''}${item.change}</span>
+                </div>
+            `).join('');
+        }
+
+        function saveSettings() {
+            const winInput = document.getElementById('winAmount');
+            const lossInput = document.getElementById('lossAmount');
+            
+            winAmount = parseInt(winInput.value) || 25;
+            lossAmount = parseInt(lossInput.value) || 25;
+            
+            saveToStorage();
+            alert(`Настройки сохранены!\n+${winAmount} за победу\n-${lossAmount} за поражение`);
+        }
+
+        function recordResult(type) {
+            if (type === 'win') {
+                elo += winAmount;
+                wins++;
+                history.push({ type: 'win', change: winAmount, text: `Победа +${winAmount}` });
+            } else {
+                elo -= lossAmount;
+                losses++;
+                history.push({ type: 'loss', change: lossAmount, text: `Поражение -${lossAmount}` });
+            }
+
+            saveToStorage();
+            updateDisplay();
+        }
+
+        function setElo() {
+            const initialInput = document.getElementById('initialElo');
+            const initial = parseInt(initialInput.value);
+
+            if (isNaN(initial)) {
+                alert('Введите число!');
+                return;
+            }
+
+            elo = initial;
+            history.push({ type: 'win', change: 0, text: `Установлено ELO: ${initial}` });
+            initialInput.value = '';
+            saveToStorage();
+            updateDisplay();
+        }
+
+        function resetAll() {
+            if (confirm('Сбросить всю статистику?')) {
+                elo = 1000;
+                wins = 0;
+                losses = 0;
+                history = [];
+                winAmount = 25;
+                lossAmount = 25;
+                document.getElementById('winAmount').value = 25;
+                document.getElementById('lossAmount').value = 25;
+                saveToStorage();
+                updateDisplay();
+            }
+        }
+
+        loadFromStorage();
+    </script>
+</body>
+</html>
